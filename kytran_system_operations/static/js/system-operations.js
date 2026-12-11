@@ -1265,6 +1265,27 @@ function getStacksForPath(mountpoint) {
 
 function updateDashboard(data) {
     renderPowerCard(data.power);
+    // Windows Host collector (USS-246/245): card hidden unless data present.
+    (function () {
+        const wh = data.windows_host;
+        const card = document.getElementById('win-host-card');
+        if (!card) return;
+        if (!wh) { card.style.display = 'none'; return; }
+        card.style.display = '';
+        document.getElementById('win-host-name').textContent = wh.hostname || 'Windows host';
+        document.getElementById('win-host-cpu').textContent = (wh.cpu_pct ?? '--') + '%';
+        const ageEl = document.getElementById('win-host-age');
+        if (ageEl) ageEl.textContent = wh._age_seconds != null ? Math.round(wh._age_seconds / 60) + 'm old' : '';
+        const ram = wh.ram || {};
+        document.getElementById('win-host-ram').textContent = 'RAM: ' + (ram.used_pct ?? '--') + '% (' + (ram.free_gb ?? '--') + ' GB free)';
+        const ramBar = document.getElementById('win-host-ram-bar');
+        ramBar.style.width = (ram.used_pct || 0) + '%';
+        ramBar.className = 'progress-fill ' + getColorClass(ram.used_pct || 0);
+        const disks = (wh.disks || []).map(d => d.drive + ': ' + d.used_pct + '% used (' + d.free_gb + ' GB free)').join(' · ');
+        document.getElementById('win-host-disks').textContent = 'Disk: ' + (disks || '--');
+        const gpus = (wh.gpu || []).map(g => g.name + ' ' + g.util_pct + '% · ' + g.mem_used_mb + '/' + g.mem_total_mb + ' MiB · ' + g.temp_c + '°C').join(' · ');
+        document.getElementById('win-host-gpu').textContent = 'GPU: ' + (gpus || 'none');
+    })();
     // CPU
     const cpuPct = data.cpu?.usage_percent || 0;
     const cpuModel = (data.cpu?.model || 'Unknown').substring(0, 45);

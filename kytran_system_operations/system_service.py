@@ -1371,6 +1371,27 @@ class SystemService:
     # Combined Overview
     # =========================================================================
 
+    def _load_windows_host(self):
+        """Windows host collector JSON (USS-246/245), if present.
+
+        Written by the PowerShell collector on the Windows host; mounted
+        read-only into the container (WIN_HOST_PATH). Returns None on
+        Linux nodes without a collector (feature absent, not error).
+        """
+        import json as _json
+        import time as _time
+
+        path = os.environ.get("WIN_HOST_PATH", "/win-host/windows_host.json")
+        try:
+            if not os.path.exists(path):
+                return None
+            with open(path) as f:
+                data = _json.load(f)
+            data["_age_seconds"] = max(0, int(_time.time() - os.path.getmtime(path)))
+            return data
+        except Exception:
+            return None
+
     def get_overview(self) -> Dict[str, Any]:
         """Get complete system overview"""
         return {
@@ -1380,6 +1401,7 @@ class SystemService:
             "gpu": self.get_gpu_info(),
             "network": self.get_network_info(),
             "system": self.get_system_info(),
+            "windows_host": self._load_windows_host(),
             "timestamp": datetime.now().isoformat(),
         }
 
