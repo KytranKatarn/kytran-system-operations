@@ -1,6 +1,6 @@
 <div align="center">
 
-# Kytran System Operations
+# System Operations Manager
 
 **Self-hosted server management dashboard**
 
@@ -16,9 +16,9 @@ CPU • RAM • Disk • Docker • Network • Firewall — all in one beautifu
 
 ---
 
-## Why Kytran System Operations?
+## Why System Operations Manager?
 
-Most server management tools are either too complex (Webmin), too limited (Cockpit), or focused on just containers (Portainer). Kytran System Operations gives you **everything in one place** with a clean, modern interface.
+Most server management tools are either too complex (Webmin), too limited (Cockpit), or focused on just containers (Portainer). System Operations Manager gives you **everything in one place** with a clean, modern interface.
 
 | Feature | Kytran KSO | Portainer | Cockpit | Webmin |
 |---------|:---------:|:---------:|:-------:|:------:|
@@ -183,3 +183,16 @@ Apache 2.0 — [Kytran Empowerment Inc.](https://kytranempowerment.com)
 **Built with ❤️ by [Kytran Empowerment](https://kytranempowerment.com)**
 
 </div>
+
+
+## Deployment profiles
+
+- **Standalone (open source):** core host/stack monitoring works out of the
+  box with a local admin account. No hub required — instance-specific
+  settings (bind address, fleet hosts, SSO) come from `.env`
+  (see `.env.example`); unset means single-node mode.
+- **Kytran hub-integrated:** with `KYTRAN_*` set, sign-in delegates to the
+  Kytran hub OAuth provider (PKCE authorization-code flow); AI-assisted
+  features and compliance/reporting packs are gated by the hub
+  subscription tier carried in the token. The gate hooks ship in this
+  repo; tier policy itself lives hub-side.

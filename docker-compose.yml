@@ -35,8 +35,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "100.64.0.10:8085:8085"
-      - "172.17.0.1:8085:8085"      # beacon
+      - "${KSO_BIND:-127.0.0.1}:8085:8085"
     env_file: .env
     volumes:
       - ./data/app:/data
@@ -54,11 +53,11 @@ services:
       DB_NAME: sysops
       DB_USER: sysops
       DB_PASSWORD_FILE: /run/secrets/db_password
-      FLEET_NODE_HOSTS: "Outpost-US@100.64.0.2,Starship-246@100.64.0.3,Starship-245@100.64.0.6,Citadel@100.64.0.10,Daystrom@100.64.0.7,Deep-Space-9@100.64.0.8"
-      KYTRAN_CLIENT_ID: kso-citadel
-      KYTRAN_AUTH_URL: https://platform.kytranempowerment.com
-      KYTRAN_REDIRECT_URI: https://citadel.kytranempowerment.com/auth/kytran/callback
-      KSO_ARCHIE_HUB_URL: http://100.64.0.10:3000
+      FLEET_NODE_HOSTS: ${FLEET_NODE_HOSTS:-}
+      KYTRAN_CLIENT_ID: ${KYTRAN_CLIENT_ID:-}
+      KYTRAN_AUTH_URL: ${KYTRAN_AUTH_URL:-}
+      KYTRAN_REDIRECT_URI: ${KYTRAN_REDIRECT_URI:-}
+      KSO_ARCHIE_HUB_URL: ${KSO_ARCHIE_HUB_URL:-}
     dns: [1.1.1.1]
     restart: unless-stopped
     healthcheck:
