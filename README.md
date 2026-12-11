@@ -168,6 +168,8 @@ Set `KSO_THEME=mytheme` to use it.
 
 ## ARCHIE integration
 
+For a read-only Systems Operations Center connection, set a distinct `KSO_TELEMETRY_API_KEY` per KSO node and store it in the platform secret store. The platform sends it in `X-KSO-Telemetry-Key` on `GET /api/internal/kso/system-overview`. Scope the route to the approved internal network. The telemetry key grants no access to host command submission, queue status, or results. When the key is unset, the route continues to require the existing platform credential.
+
 ARCHIE platform integrations use KSO's `/api/internal/kso/*` endpoints for host-command submission, result polling, queue status, and system overview. To enable integration, configure the same non-empty `KSO_PLATFORM_API_KEY` in the platform and KSO environment files; Compose passes it into the KSO container. Until then the internal API rejects requests with 401, while KSO itself can still start. Platform requests should use `KSO_INTERNAL_BASE_URL` on the hub mesh. KSO remains the only application container that writes to the host command queue.
 
 ## License

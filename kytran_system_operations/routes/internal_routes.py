@@ -10,10 +10,23 @@ from ..services.host_command_client import get_queue_status, get_result, submit_
 from .helpers import audit_log
 
 
+_SYSTEM_OVERVIEW = "/api/internal/kso/system-overview"
+
+
+def _matches_key(env_name, header_name):
+    expected = os.environ.get(env_name, "")
+    supplied = request.headers.get(header_name, "")
+    return bool(expected and supplied and hmac.compare_digest(expected.encode(), supplied.encode()))
+
+
 def _authorized():
-    expected = os.environ.get("KSO_PLATFORM_API_KEY", "")
-    supplied = request.headers.get("X-KSO-Internal-Key", "")
-    return bool(expected and supplied and hmac.compare_digest(expected, supplied))
+    if _matches_key("KSO_PLATFORM_API_KEY", "X-KSO-Internal-Key"):
+        return True
+    return (
+        request.path == _SYSTEM_OVERVIEW
+        and request.method in {"GET", "HEAD"}
+        and _matches_key("KSO_TELEMETRY_API_KEY", "X-KSO-Telemetry-Key")
+    )
 
 
 def register_internal_routes(app):
@@ -64,7 +77,7 @@ def register_internal_routes(app):
             return jsonify({"success": True, "status": "completed", "data": result})
         return jsonify({"success": True, "status": "pending"}), 202
 
-    @app.get("/api/internal/kso/system-overview")
+    @app.get(_SYSTEM_OVERVIEW)
     def system_overview():
         from ..system_service import get_system_service
 
