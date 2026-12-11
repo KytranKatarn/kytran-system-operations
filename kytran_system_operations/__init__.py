@@ -1,4 +1,4 @@
-"""Kytran System Operations — Self-hosted server management dashboard."""
+"""System Operations Manager — Self-hosted server management dashboard."""
 import os
 import sys
 

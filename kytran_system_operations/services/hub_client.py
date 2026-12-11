@@ -77,7 +77,7 @@ def report_compliance(scan_result: dict) -> bool:
         return False
 
 
-def fetch_ai_analysis(scan_target: str = "Kytran System Operations") -> dict | None:
+def fetch_ai_analysis(scan_target: str = "System Operations Manager") -> dict | None:
     """Fetch latest S.H.I.E.L.D. AI compliance analysis from the ARCHIE hub.
 
     Args:
@@ -148,7 +148,7 @@ def trigger_ai_analysis(scan_data: dict) -> bool:
 
     # Include scan_target so S.H.I.E.L.D. associates the analysis correctly
     payload = {
-        "scan_target": "Kytran System Operations",
+        "scan_target": "System Operations Manager",
         "product_name": "kytran-system-operations",
         **scan_data,
     }

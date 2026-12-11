@@ -445,7 +445,7 @@ def register_compliance_routes(bp, admin_required_decorator):
             }), 503
 
         try:
-            analysis = fetch_ai_analysis(scan_target="Kytran System Operations")
+            analysis = fetch_ai_analysis(scan_target="System Operations Manager")
             return jsonify({"success": True, "analysis": analysis})
         except Exception as exc:
             logger.error("AI analysis fetch failed: %s", exc)

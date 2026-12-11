@@ -1,7 +1,7 @@
 """
-System Operations Routes — RETIRED. Redirects to Kytran System Operations standalone.
+System Operations Routes — RETIRED. Redirects to System Operations Manager standalone.
 
-All system management features have been consolidated into the Kytran System Operations
+All system management features have been consolidated into the System Operations Manager
 standalone product at port 8085:
 - Docker stack management
 - Process/storage/network monitoring

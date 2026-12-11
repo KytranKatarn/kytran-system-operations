@@ -1,5 +1,5 @@
 """
-Database Connection Helper for Kytran System Operations standalone.
+Database Connection Helper for System Operations Manager standalone.
 
 This shim mirrors the platform_v2/database.py API so the modules copied
 over from ARCHIE's system_operations tool work without any rewrites.

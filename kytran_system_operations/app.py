@@ -1,4 +1,4 @@
-"""Kytran System Operations — Standalone Flask Application."""
+"""System Operations Manager — Standalone Flask Application."""
 import os
 from flask import Flask, redirect
 from flask_login import login_required
@@ -150,7 +150,7 @@ def create_app(config=None):
         if req.path.startswith("/api/") or req.path.endswith(".svg"):
             return jsonify({
                 "error": "upgrade_required",
-                "message": "Kytran System Operations requires a Professional subscription.",
+                "message": "System Operations Manager requires a Professional subscription.",
                 "required_tier": "pro",
                 "current_tier": tier,
                 "upgrade_url": "https://business.kytranempowerment.com/billing/dashboard",
@@ -160,7 +160,7 @@ def create_app(config=None):
             "upgrade_required.html",
             required_tier="pro",
             current_tier=tier,
-            feature="Kytran System Operations",
+            feature="System Operations Manager",
             tier_prices={"pro": 29, "business": 49, "enterprise": 99},
         ), 403
 

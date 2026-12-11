@@ -208,7 +208,7 @@ def get_scan_report_data(scan_id):
         try:
             from .hub_client import is_hub_configured, fetch_ai_analysis
             if is_hub_configured():
-                ai_analysis = fetch_ai_analysis(scan_target="Kytran System Operations")
+                ai_analysis = fetch_ai_analysis(scan_target="System Operations Manager")
         except Exception:
             pass
 

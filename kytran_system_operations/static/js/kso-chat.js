@@ -1,6 +1,6 @@
 /**
  * kso-chat.js
- * B.A.S.E. chat overlay for Kytran System Operations standalone.
+ * B.A.S.E. chat overlay for System Operations Manager standalone.
  * Proxied through KSO's /tools/archie-chat/api/ endpoint → ARCHIE platform.
  */
 (function () {

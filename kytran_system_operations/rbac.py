@@ -1,5 +1,5 @@
 """
-RBAC shim for Kytran System Operations standalone.
+RBAC shim for System Operations Manager standalone.
 
 Mirrors platform_v2/rbac.py contract so copied platform modules can
 import `require_permission` and `Permission` without rewrites.

@@ -54,10 +54,10 @@ services:
       DB_NAME: sysops
       DB_USER: sysops
       DB_PASSWORD_FILE: /run/secrets/db_password
-      FLEET_NODE_HOSTS: "Outpost-US@100.64.0.2,Starship-246@100.64.0.3,Starship-245@100.64.0.6,Citadel@100.64.0.10"
-      KYTRAN_CLIENT_ID: kso
+      FLEET_NODE_HOSTS: "Outpost-US@100.64.0.2,Starship-246@100.64.0.3,Starship-245@100.64.0.6,Citadel@100.64.0.10,Daystrom@100.64.0.7,Deep-Space-9@100.64.0.8"
+      KYTRAN_CLIENT_ID: kso-citadel
       KYTRAN_AUTH_URL: https://platform.kytranempowerment.com
-      KYTRAN_REDIRECT_URI: https://server.kytranempowerment.com/auth/kytran/callback
+      KYTRAN_REDIRECT_URI: https://citadel.kytranempowerment.com/auth/kytran/callback
       KSO_ARCHIE_HUB_URL: http://100.64.0.10:3000
     dns: [1.1.1.1]
     restart: unless-stopped
