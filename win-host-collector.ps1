@@ -52,4 +52,5 @@ $obj = [ordered]@{
 
 $dir = Split-Path $OutPath -Parent
 if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
-$obj | ConvertTo-Json -Depth 5 | Set-Content -Path $OutPath -Encoding utf8
+$json = $obj | ConvertTo-Json -Depth 5
+[System.IO.File]::WriteAllText($OutPath, $json, (New-Object System.Text.UTF8Encoding($false)))

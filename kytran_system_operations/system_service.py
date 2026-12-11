@@ -1385,7 +1385,7 @@ class SystemService:
         try:
             if not os.path.exists(path):
                 return None
-            with open(path) as f:
+            with open(path, encoding="utf-8-sig") as f:
                 data = _json.load(f)
             data["_age_seconds"] = max(0, int(_time.time() - os.path.getmtime(path)))
             return data
