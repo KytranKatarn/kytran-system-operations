@@ -79,14 +79,7 @@ function buildTeaserOverlay(teaser) {
 function applyTierGating() {
     if (typeof window.KSO_TIER_AT_LEAST === 'function' && window.KSO_TIER_AT_LEAST('pro')) return;
 
-    Object.keys(TAB_TEASERS).forEach(function(tabName) {
-        var tabContent = document.getElementById('tab-' + tabName);
-        if (!tabContent) return;
-        if (tabContent.querySelector('.tier-locked-overlay')) return;
-
-        tabContent.classList.add('tier-tab-wrapper');
-        tabContent.appendChild(buildTeaserOverlay(TAB_TEASERS[tabName]));
-    });
+    // Tabs (storage/hardware/memory) are open to all tiers per owner decision 2026-12-21.
 
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
