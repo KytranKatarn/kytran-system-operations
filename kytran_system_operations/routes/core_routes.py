@@ -89,8 +89,8 @@ def api_overview():
         # Merge host monitor data for accurate host-level info
         host_data, host_age = load_host_monitor_data()
         if host_data:
-            data["host_data_age"] = int(host_age) if host_age else None
-            data["host_data_stale"] = host_age > 300 if host_age else True
+            data["host_data_age"] = int(host_age) if host_age is not None else None
+            data["host_data_stale"] = host_age is None or host_age >= 300
 
             # System info: prefer host data over container psutil
             host_sys = host_data.get("system")
@@ -149,12 +149,12 @@ def api_overview():
                     }
                     gpus_array.append(gpu_data)
                     # Record per-GPU compute utilization metric for history
-                    if gpu_data["usage_percent"] is not None:
+                    if not data["host_data_stale"] and gpu_data["usage_percent"] is not None:
                         record_metric(f"gpu_{idx}", gpu_data["usage_percent"])
                         if idx == 0:
                             record_metric("gpu", gpu_data["usage_percent"])  # Backward compat
                     # Record per-GPU VRAM metric for history
-                    if vram_pct is not None:
+                    if not data["host_data_stale"] and vram_pct is not None:
                         record_metric(f"gpu_vram_{idx}", vram_pct)
                         if idx == 0:
                             record_metric("gpu_vram", vram_pct)  # Backward compat

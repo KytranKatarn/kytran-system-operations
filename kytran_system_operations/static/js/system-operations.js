@@ -1009,42 +1009,54 @@ async function loadHistoricalData() {
         console.error('loadHistoricalData: CPU error:', e);
     }
 
-    // Load Server Power history (#5140)
-    try {
-        const pRes = await fetch('/dashboard/api/history?type=power_total&hours=' + hours);
-        if (pRes.ok) {
-            const pJson = await pRes.json();
-            if (pJson.success && pJson.data && pJson.data.values && pJson.data.values.length > 0 && powerChart) {
-                _updatePowerCoverageNotice(pJson.data.labels, hours);
-                powerChart.data.labels = pJson.data.labels.map(l => formatHistoryTime(l, hours));
-                powerChart.data.datasets[0].data = pJson.data.values;
+    if (powerChart) {
+        try {
+            const response = await fetch('/dashboard/api/history?type=power_total&hours=' + hours);
+            if (!response.ok) throw new Error('Power history request failed');
+            const payload = await response.json();
+            if (!payload.success) throw new Error('Power history unavailable');
+            const values = payload.data?.values || [];
+            if (hours === historyHours) {
+                if (values.length) _updatePowerCoverageNotice(payload.data.labels, hours);
+                powerChart.data.labels = values.length
+                    ? payload.data.labels.map(label => formatHistoryTime(label, hours))
+                    : ['No power readings in this range'];
+                powerChart.data.datasets[0].data = values;
+                powerChart.update('none');
+            }
+        } catch (error) {
+            if (hours === historyHours) {
+                powerChart.data.labels = ['Power history unavailable'];
+                powerChart.data.datasets[0].data = [];
                 powerChart.update('none');
             }
         }
-    } catch (e) { console.error('loadHistoricalData: power error:', e); }
+    }
 
-    // Load Server Power per-component history (#5140 v1.1)
-    try {
-        if (powerBreakdownChart) {
-            var pbDatasets = powerBreakdownChart.data.datasets;
-            var pbResults = await Promise.all(pbDatasets.map(function(ds) {
-                return fetch('/dashboard/api/history?type=' + ds._key + '&hours=' + hours)
-                    .then(function(r) { return r.ok ? r.json() : null; })
-                    .catch(function() { return null; });
-            }));
-            var pbLabels = null;
-            pbResults.forEach(function(j, i) {
-                if (j && j.success && j.data && j.data.values && j.data.values.length > 0) {
-                    pbDatasets[i].data = j.data.values;
-                    if (!pbLabels || j.data.labels.length > pbLabels.length) pbLabels = j.data.labels;
-                }
-            });
-            if (pbLabels) {
-                powerBreakdownChart.data.labels = pbLabels.map(function(l) { return formatHistoryTime(l, hours); });
-                powerBreakdownChart.update('none');
+    if (powerBreakdownChart) {
+        const datasets = powerBreakdownChart.data.datasets;
+        const responses = await Promise.all(datasets.map(async dataset => {
+            try {
+                const response = await fetch('/dashboard/api/history?type=' + dataset._key + '&hours=' + hours);
+                const payload = response.ok ? await response.json() : null;
+                return payload?.success ? payload.data : null;
+            } catch {
+                return null;
             }
+        }));
+        if (hours === historyHours) {
+            const labels = [...new Set(responses.flatMap(series => series?.labels || []))].sort();
+            datasets.forEach((dataset, index) => {
+                const series = responses[index];
+                const byTime = new Map((series?.labels || []).map((label, i) => [label, series.values[i]]));
+                dataset.data = labels.map(label => byTime.get(label) ?? null);
+            });
+            powerBreakdownChart.data.labels = labels.length
+                ? labels.map(label => formatHistoryTime(label, hours))
+                : [responses.includes(null) ? 'Component power history unavailable' : 'No component power readings in this range'];
+            powerBreakdownChart.update('none');
         }
-    } catch (e) { console.error('loadHistoricalData: power breakdown error:', e); }
+    }
 
     // Load Memory history
     try {
@@ -1688,8 +1700,8 @@ function updateDashboard(data) {
     cpuHistory.push({ time: now, value: cpuPct });
     memHistory.push({ time: now, value: memPct });
 
-    // Multi-GPU history collection — VRAM and Compute per GPU
-    const gpus = data.gpus || (data.gpu?.available ? [data.gpu] : []);
+    // Do not append cached host telemetry with a new timestamp.
+    const gpus = data.host_data_stale ? [] : (data.gpus || (data.gpu?.available ? [data.gpu] : []));
     gpus.forEach((gpu, idx) => {
         if (gpu.has_detailed_stats) {
             if (gpu.vram_percent != null) {
