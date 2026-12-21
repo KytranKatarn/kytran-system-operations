@@ -9711,3 +9711,53 @@ async function exportCompliancePDF() {
         if (typeof showToast === 'function') showToast('error', 'Export failed');
     }
 }
+
+// Auto-refresh persistence — saves toggle state to localStorage so it survives page reloads
+(function() {
+    const checkbox = document.getElementById('autoRefresh');
+    if (!checkbox) return;
+    // Restore saved state on page load
+    const savedState = localStorage.getItem('kso_auto_refresh');
+    if (savedState !== null) {
+        checkbox.checked = savedState === 'true';
+    }
+    // Save state when toggled
+    checkbox.addEventListener('change', function() {
+        localStorage.setItem('kso_auto_refresh', checkbox.checked);
+    });
+})();
+
+/* Auto-refresh toggle switch styling - left-to-right (grey=OFF, blue=ON) */
+#autoRefresh {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 56px;
+    height: 28px;
+    background-color: #e5e7eb;
+    border-radius: 14px;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.2s;
+    border: 2px solid #d1d5db;
+    vertical-align: middle;
+}
+#autoRefresh::before {
+    content: ' ';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    top: 1px;
+    left: 1px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: transform 0.2s ease;
+}
+#autoRefresh:checked {
+    background-color: #3b82f6;
+    border-color: #3b82f6;
+}
+#autoRefresh:checked::before {
+    transform: translateX(28px);
+}
