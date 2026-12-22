@@ -83,7 +83,12 @@ def api_overview():
         data = service.get_overview()
 
         # Multi-tenant identity: who this installation belongs to (#43 design).
-        data["node"] = node_identity()
+        # Guarded: an identity failure must never take the overview down.
+        try:
+            data["node"] = node_identity()
+        except Exception:  # noqa: BLE001
+            data["node"] = {"label": "", "org_slug": "kytran",
+                            "support_opt_in": False, "version": ""}
 
         # Record metrics for history (per-device for multi-GPU/CPU support)
         record_metric("cpu", data["cpu"]["usage_percent"])
