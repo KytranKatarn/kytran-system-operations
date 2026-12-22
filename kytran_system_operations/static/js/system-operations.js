@@ -878,6 +878,28 @@ function initCharts() {
 }
 
 function initEventListeners() {
+    // Restore persisted process-view settings (sort/category/page size/filter)
+    (function restoreProcessView() {
+        const saved = {
+            sort: localStorage.getItem('kso_proc_sort'),
+            category: localStorage.getItem('kso_proc_category'),
+            pageSize: localStorage.getItem('kso_proc_page_size'),
+            filter: localStorage.getItem('kso_proc_filter')
+        };
+        const sortEl = document.getElementById('process-sort');
+        const catEl = document.getElementById('process-category-filter');
+        const sizeEl = document.getElementById('process-page-size');
+        const filterEl = document.getElementById('process-filter');
+        if (saved.sort && sortEl) sortEl.value = saved.sort;
+        if (saved.category && catEl) { catEl.value = saved.category; processCategoryFilter = saved.category; }
+        if (saved.pageSize && sizeEl) { sizeEl.value = saved.pageSize; processPageSize = parseInt(saved.pageSize, 10) || processPageSize; }
+        if (saved.filter && filterEl) filterEl.value = saved.filter;
+        if (sortEl) sortEl.addEventListener('change', function() { localStorage.setItem('kso_proc_sort', sortEl.value); });
+        if (catEl) catEl.addEventListener('change', function() { localStorage.setItem('kso_proc_category', catEl.value); });
+        if (sizeEl) sizeEl.addEventListener('change', function() { localStorage.setItem('kso_proc_page_size', sizeEl.value); });
+        if (filterEl) filterEl.addEventListener('input', function() { localStorage.setItem('kso_proc_filter', filterEl.value); });
+    })();
+
     document.getElementById('autoRefresh').addEventListener('change', (e) => {
         autoRefreshEnabled = e.target.checked;
         document.getElementById('liveIndicator').style.display = autoRefreshEnabled ? 'flex' : 'none';
@@ -4782,6 +4804,15 @@ function renderProcessPage() {
     const end = Math.min(start + processPageSize, total);
     const pageData = filteredProcesses.slice(start, end);
 
+    const summaryEl = document.getElementById('process-category-summary');
+    if (summaryEl) {
+        const counts = {};
+        filteredProcesses.forEach(function(p) { const c = p.category || 'user'; counts[c] = (counts[c] || 0) + 1; });
+        summaryEl.textContent = Object.keys(counts).sort().map(function(c) {
+            return c.charAt(0).toUpperCase() + c.slice(1) + ' ' + counts[c];
+        }).join(' \u00b7 ');
+    }
+
     tbody.innerHTML = pageData.map(p => {
         const isHost = p.from_host;
         const rssLabel = p.rss_kb ? ` (${(p.rss_kb / 1024).toFixed(0)} MB)` : '';
@@ -4823,6 +4854,10 @@ function renderProcessPage() {
             actions = `<button class="action-btn kill" onclick="killProcess(${p.pid}, '${escapedName}')">Kill</button>`;
         }
 
+        const cpuPct = p.cpu_percent || 0;
+        const cpuLabel = cpuPct >= 100 ? cpuPct.toFixed(1) + '% (' + (cpuPct / 100).toFixed(1) + 'c)' : cpuPct.toFixed(1) + '%';
+        const stRaw = (p.status || '').replace(/[^a-z-]/gi, '').toLowerCase();
+        const stLabel = ({running: 'RUN', sleeping: 'SLEEP', stopped: 'STOP', idle: 'IDLE', zombie: 'ZOMBIE', 'disk-sleep': 'DSLEEP', dead: 'DEAD'})[stRaw] || (stRaw ? stRaw.toUpperCase().slice(0, 6) : '--');
         return `
         <tr>
             <td class="mono">${p.pid || '--'}</td>
@@ -4833,9 +4868,9 @@ function renderProcessPage() {
             </td>
             <td>${getCategoryBadge(category)}</td>
             <td>${p.user || '--'}</td>
-            <td>${(p.cpu_percent || 0).toFixed(1)}%</td>
+            <td>${cpuLabel}</td>
             <td>${(p.memory_percent || 0).toFixed(1)}%${rssLabel}</td>
-            <td><span class="badge ${(p.status || '').replace(/[^a-z-]/gi, '').toLowerCase()}">${p.status || '--'}</span></td>
+            <td><span class="badge ${stRaw}" title="${p.status || ''}">${stLabel}</span></td>
             <td>${actions}</td>
         </tr>`;
     }).join('');
