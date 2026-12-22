@@ -19,6 +19,7 @@ from flask import redirect, render_template
 from flask_login import login_required
 
 from . import system_operations_bp
+from ..services.node_identity import node_identity
 from .helpers import (
     get_db,
     audit_log,
@@ -80,6 +81,9 @@ def api_overview():
     try:
         service = get_system_service()
         data = service.get_overview()
+
+        # Multi-tenant identity: who this installation belongs to (#43 design).
+        data["node"] = node_identity()
 
         # Record metrics for history (per-device for multi-GPU/CPU support)
         record_metric("cpu", data["cpu"]["usage_percent"])
