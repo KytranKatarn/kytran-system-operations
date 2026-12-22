@@ -28,15 +28,17 @@ Deliverables this design covers:
 
 - Operations Center proxy: `platform_v2/tools/system_operations/proxy_routes.py`
   - `GET /api/hosts` lists active approved `remote_nodes` (single fleet, no tenant scoping).
-  - `GET /api/proxy/<node_id>/<endpoint>` signs each call with the **per-node
-    `auth_token`** from `remote_nodes` (HMAC `timestamp:node_id:endpoint`) and
-    proxies read-only endpoints (`overview`, `cpu`, `memory`, `disks`, `docker`,
-    `network`, `processes`, `services`, `node-health`).
+  - `GET /api/proxy/<node_id>/<endpoint>` proxies read-only endpoints
+    (`overview`, `cpu`, `memory`, `disks`, `docker`, `network`, `processes`,
+    `services`, `node-health`) to the selected node.
   - Both routes are `@login_required` + `@admin_required`.
-- `remote_nodes` already carries: `node_id`, `node_name`, `hostname`,
-  `mesh_ip`, `vpn_ip`, `port`, `auth_token`, `is_active`, `approval_status`,
-  `last_heartbeat`, `gpu_model`, `ram_gb`, plus `extra_capabilities` JSON
-  (e.g. `comfyui_url` used by media_studio).
+- Deployed `remote_nodes` (measured 2026-12-22) already carries tenancy-adjacent
+  fields: `user_id`, `namespace_id`, `region`, `tags`, `metadata`,
+  `node_role`, `deployment_mode`, plus connection fields `hostname`, `mesh_ip`,
+  `port`, `api_key_hash` (credential stored **hashed**), `setup_token`,
+  `registration_method`, and capability flags (`comfyui_available`,
+  `comfyui_port`, `foocus_*`, `auto1111_*`, `docker_available`). 11 rows today,
+  5 active (Citadel agent, Daystrom, Outpost-US, Defiant-246, Runabout-245).
 - Per-node OIDC clients already exist at the hub (`kso-citadel`,
   `kso-daystrom`, `kso-outpost`, `kso-245`, `kso-246`, `kso`), and
   `/oauth/userinfo` returns `product_tiers` (per product) + `subscription_tier`.
@@ -59,9 +61,10 @@ organizations            (tenant: id, slug, name, hub_account_id, tier, status)
 - **organizations** mirrors hub accounts (one row per client company). The
   owner's own org is the first row (`org_slug = 'kytran'`).
 - **remote_nodes.org_id** (nullable migration, backfilled to the owner org)
-  is the isolation key. Every Operations Center query filters by the caller's
-  org membership; the owner org sees all only through an explicit
-  `support` view (see 3.3), never implicitly.
+  is the isolation key. Existing `user_id` / `namespace_id` / `tags` columns
+  stay as-is and can seed the backfill. Every Operations Center query filters
+  by the caller's org membership; the owner org sees all only through an
+  explicit `support` view (see 3.3), never implicitly.
 - **support_opt_in** on the node: whether support sessions may be requested.
 
 ### 3.2 Connection setup (client onboarding)
