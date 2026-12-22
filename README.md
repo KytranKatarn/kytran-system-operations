@@ -128,6 +128,8 @@ volumes:
 
 ## Configuration
 
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the full deployment reference (secrets, host agent, command queue, multi-node fleet, firewall).
+
 | Environment Variable | Default | Description |
 |---------------------|---------|-------------|
 | `KSO_SECRET_KEY` | `change-me` | Flask secret key |
