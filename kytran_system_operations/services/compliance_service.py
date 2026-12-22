@@ -693,13 +693,15 @@ import subprocess as _subprocess
 
 def _check_sysctl(param, timeout=10):
     """Read a sysctl parameter — try /proc/sys first (works inside Docker), fall back to host_command."""
-    # Direct read via /proc/sys (no queue needed)
-    proc_path = "/proc/sys/" + param.replace(".", "/")
-    try:
-        with open(proc_path, "r") as f:
-            return f.read().strip()
-    except (FileNotFoundError, PermissionError):
-        pass
+    # Prefer the HOST namespace when mounted: the container has its own netns,
+    # so /proc/sys would answer for the wrong machine view.
+    for prefix in ("/host/proc/sys/", "/proc/sys/"):
+        proc_path = prefix + param.replace(".", "/")
+        try:
+            with open(proc_path, "r") as f:
+                return f.read().strip()
+        except (FileNotFoundError, PermissionError):
+            continue
     # Fall back to host_command
     result = _run_host_cmd("compliance_check_sysctl", {"param": param}, timeout=timeout)
     return result.get("value", "")
@@ -708,6 +710,22 @@ def _check_sysctl(param, timeout=10):
 def _check_port_direct(port):
     """Check if port is listening using ss or /proc/net/tcp* (works inside Docker)."""
     port_int = int(port)
+
+    # Prefer the HOST namespace when mounted (/host/proc): KSO audits the node,
+    # and the container netns only sees its own sockets.
+    if os.path.exists("/host/proc/net/tcp"):
+        hex_port = f"{port_int:04X}"
+        for proc_path in ["/host/proc/net/tcp", "/host/proc/net/tcp6"]:
+            try:
+                with open(proc_path, "r") as f:
+                    for line in f:
+                        parts = line.strip().split()
+                        if len(parts) >= 4 and parts[3] == "0A":  # 0A = LISTEN state
+                            if parts[1].split(":")[1] == hex_port:
+                                return True, f"port {port} listening (from {proc_path})"
+            except (FileNotFoundError, PermissionError):
+                continue
+
     # Try ss first
     try:
         out = _subprocess.run(["ss", "-tlnp"], capture_output=True, text=True, timeout=5)
