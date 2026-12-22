@@ -9050,6 +9050,22 @@ async function loadFirewallData(retryCount = 0) {
 
         // Apply fresh data to UI
         applyFirewallStatus(statusData);
+
+        // Host-config view is read-only (no host command queue): disable controls
+        const readOnly = !!(statusData.read_only || rulesData.read_only);
+        ['firewall-enable-btn', 'firewall-disable-btn'].forEach(function(id) {
+            const b = document.getElementById(id);
+            if (b) {
+                b.disabled = readOnly;
+                if (readOnly) b.title = 'Read-only: host command agent not available. Manage UFW via SSH.';
+            }
+        });
+        const addRuleBtn = document.querySelector('button[onclick="openAddRuleModal()"]');
+        if (addRuleBtn) {
+            addRuleBtn.disabled = readOnly;
+            if (readOnly) addRuleBtn.title = 'Read-only: host command agent not available. Manage UFW via SSH.';
+        }
+
         const fromConfig = rulesData.from_config || false;
         renderFirewallRules(rulesData.success ? rulesData.rules : [], fromConfig);
 
