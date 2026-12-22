@@ -79,14 +79,7 @@ function buildTeaserOverlay(teaser) {
 function applyTierGating() {
     if (typeof window.KSO_TIER_AT_LEAST === 'function' && window.KSO_TIER_AT_LEAST('pro')) return;
 
-    Object.keys(TAB_TEASERS).forEach(function(tabName) {
-        var tabContent = document.getElementById('tab-' + tabName);
-        if (!tabContent) return;
-        if (tabContent.querySelector('.tier-locked-overlay')) return;
-
-        tabContent.classList.add('tier-tab-wrapper');
-        tabContent.appendChild(buildTeaserOverlay(TAB_TEASERS[tabName]));
-    });
+    // Tabs (storage/hardware/memory) are open to all tiers per owner decision 2026-12-21.
 
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
@@ -9726,38 +9719,3 @@ async function exportCompliancePDF() {
         localStorage.setItem('kso_auto_refresh', checkbox.checked);
     });
 })();
-
-/* Auto-refresh toggle switch styling - left-to-right (grey=OFF, blue=ON) */
-#autoRefresh {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 56px;
-    height: 28px;
-    background-color: #e5e7eb;
-    border-radius: 14px;
-    outline: none;
-    cursor: pointer;
-    position: relative;
-    transition: background-color 0.2s;
-    border: 2px solid #d1d5db;
-    vertical-align: middle;
-}
-#autoRefresh::before {
-    content: ' ';
-    position: absolute;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background-color: #ffffff;
-    top: 1px;
-    left: 1px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    transition: transform 0.2s ease;
-}
-#autoRefresh:checked {
-    background-color: #3b82f6;
-    border-color: #3b82f6;
-}
-#autoRefresh:checked::before {
-    transform: translateX(28px);
-}
