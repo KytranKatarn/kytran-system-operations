@@ -583,7 +583,13 @@ def _compute_power_planning(power, pci_slots, gpu, motherboard, measured=None):
                              "8-pin from a QUALITY dual-input adapter (Molex + SATA) to spread the load -- "
                              "a single thin adapter is the usual failure point.")
 
-    gpu_model = (gpu[0].get("model") if gpu else None) or "current GPU"
+    gpu_models = [g.get("model") for g in (gpu or []) if g.get("model")]
+    gpu_model = gpu_models[0] if gpu_models else "current GPU"
+    gpu_label = " + ".join(gpu_models) if gpu_models else "current GPU"
+
+    def _have(model_fragment):
+        return any(model_fragment.lower() in (m or "").lower() for m in gpu_models)
+
     scenarios = []
 
     def _add(name, gpu_total_w, needs_leads, kind, note):
@@ -608,16 +614,21 @@ def _compute_power_planning(power, pci_slots, gpu, motherboard, measured=None):
             "note": note,
         })
 
-    _add("Current -- 1x %s" % gpu_model, gpu_peak, 1, "baseline",
-         "Baseline: M4000 on the one 6-pin lead.")
-    _add("+ slot-powered GPU (<=75 W, no cable)", gpu_peak + 75, 0, "add",
-         "2nd card in the free x16 (SLOT 5), slot-powered -- e.g. GTX 1650, RTX 3050 LP, Quadro T1000. No 6-pin needed.")
+    _add("Current -- %s" % gpu_label, gpu_peak, 1, "baseline",
+         "Baseline: the installed card(s) on their current power leads.")
+    if free_x16:
+        _add("+ slot-powered GPU (<=75 W, no cable)", gpu_peak + 75, 0, "add",
+             "Extra card in the free x16 (%s), slot-powered -- e.g. GTX 1650, RTX 3050 LP, Quadro T1000. No 6-pin needed." % free_x16[0])
+    else:
+        _add("+ slot-powered GPU (no free x16 slot)", gpu_peak + 75, 0, "add",
+             "No free x16 slot -- a slot-powered card means replacing one of the installed cards.")
     _add("+ 2nd %s" % gpu_model, gpu_peak * 2, 1, "add",
-         "Second M4000 -- needs its own 6-pin lead.")
-    _add("Keep M4000 + add Titan X 12 GB (dual GPU)", gpu_peak + 250, 2, "add",
-         "Both maxed ~560 W = 93% -- over the 80% redline, ~40 W spare. Needs 3 GPU leads (M4000 6-pin + Titan 6+8), only 1 is native -> forces a SATA->6 (marginal) + Molex->8. Safe only if one card idles. The Z420 maxes at a proprietary 600 W (no bigger drop-in) -- real full-dual load needs a 2nd/external PSU or a larger workstation.")
-    _add("Replace M4000 -> Titan X 12 GB (250 W, 6+8-pin)", 250, 2, "replace",
-         "Power is fine; it needs a 6-pin AND an 8-pin. Freeing the M4000 gives 1 native 6-pin -- the 8-pin must come off an adapter.")
+         "A second %s -- needs its own 6-pin lead." % gpu_model)
+    if not _have("titan x"):
+        _add("Keep M4000 + add Titan X 12 GB (dual GPU)", gpu_peak + 250, 2, "add",
+             "Both maxed ~560 W = 93% -- over the 80% redline, ~40 W spare. Needs 3 GPU leads (M4000 6-pin + Titan 6+8), only 1 is native -> forces a SATA->6 (marginal) + Molex->8. Safe only if one card idles. The Z420 maxes at a proprietary 600 W (no bigger drop-in) -- real full-dual load needs a 2nd/external PSU or a larger workstation.")
+        _add("Replace M4000 -> Titan X 12 GB (250 W, 6+8-pin)", 250, 2, "replace",
+             "Power is fine; it needs a 6-pin AND an 8-pin. Freeing the M4000 gives 1 native 6-pin -- the 8-pin must come off an adapter.")
     _add("Replace M4000 -> single-8-pin card (<=216 W)", 216, 1, "replace",
          "Reuses the M4000's freed HP 6-pin (216 W) via a 6->8-pin adapter. One connector, clean.")
 
