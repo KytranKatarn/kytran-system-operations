@@ -58,6 +58,7 @@ services:
       KYTRAN_AUTH_URL: ${KYTRAN_AUTH_URL:-}
       KYTRAN_REDIRECT_URI: ${KYTRAN_REDIRECT_URI:-}
       KSO_ARCHIE_HUB_URL: ${KSO_ARCHIE_HUB_URL:-}
+      HOST_COMMAND_HMAC_KEY: ${HOST_COMMAND_HMAC_KEY:-}
     dns: [1.1.1.1]
     restart: unless-stopped
     healthcheck:
