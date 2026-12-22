@@ -43,6 +43,34 @@ def load_user(user_id):
     return None
 
 
+@login_manager.request_loader
+def load_user_from_request(req):
+    """Authenticate mesh peers with a shared service token.
+
+    Header: X-KSO-Service-Token. The expected value comes from
+    KSO_SERVICE_TOKEN; when unset/empty this path is disabled entirely.
+    Returns an admin user without creating a session, so existing RBAC
+    checks keep working for machine-to-machine reads.
+    """
+    import hmac
+
+    expected = (os.environ.get("KSO_SERVICE_TOKEN") or "").strip()
+    if not expected:
+        return None
+    supplied = (req.headers.get("X-KSO-Service-Token") or "").strip()
+    if not supplied or not hmac.compare_digest(supplied, expected):
+        return None
+    db = get_db()
+    row = db.execute(
+        "SELECT id, username, role, display_name, email, sso_provider FROM users "
+        "WHERE role = 'admin' ORDER BY id LIMIT 1"
+    ).fetchone()
+    db.close()
+    if row:
+        return User(row["id"], row["username"], row["role"], row["display_name"], row["email"], row["sso_provider"])
+    return None
+
+
 def admin_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
