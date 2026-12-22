@@ -58,6 +58,12 @@ def register_network_routes(bp, admin_required_decorator):
                         {**iface, "type": "host", "note": "Host interface"} for iface in host_net["interfaces"]
                     ]
 
+                # Host totals override the container-only counters
+                if host_net.get("total_bytes_sent") is not None:
+                    data["total_bytes_sent"] = host_net["total_bytes_sent"]
+                if host_net.get("total_bytes_recv") is not None:
+                    data["total_bytes_recv"] = host_net["total_bytes_recv"]
+
                 # Host listening ports and connections
                 if host_net.get("listening_ports"):
                     data["host_listening_ports"] = host_net["listening_ports"]
