@@ -226,7 +226,11 @@ def register_auth_routes(app):
         if current_user and current_user.is_authenticated:
             tier = get_user_tier(current_user.id)
             chat_enabled = get_chat_enabled(tier)
-        return {"user_tier": tier, "chat_enabled": chat_enabled}
+        return {
+            "user_tier": tier,
+            "chat_enabled": chat_enabled,
+            "node_label": os.environ.get("KSO_NODE_LABEL", "").strip(),
+        }
 
     @app.route("/setup", methods=["GET", "POST"])
     def setup():
