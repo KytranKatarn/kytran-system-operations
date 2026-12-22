@@ -693,13 +693,15 @@ import subprocess as _subprocess
 
 def _check_sysctl(param, timeout=10):
     """Read a sysctl parameter — try /proc/sys first (works inside Docker), fall back to host_command."""
-    # Direct read via /proc/sys (no queue needed)
-    proc_path = "/proc/sys/" + param.replace(".", "/")
-    try:
-        with open(proc_path, "r") as f:
-            return f.read().strip()
-    except (FileNotFoundError, PermissionError):
-        pass
+    # Prefer the HOST namespace when mounted: the container has its own netns,
+    # so /proc/sys would answer for the wrong machine view.
+    for prefix in ("/host/proc/sys/", "/proc/sys/"):
+        proc_path = prefix + param.replace(".", "/")
+        try:
+            with open(proc_path, "r") as f:
+                return f.read().strip()
+        except (FileNotFoundError, PermissionError):
+            continue
     # Fall back to host_command
     result = _run_host_cmd("compliance_check_sysctl", {"param": param}, timeout=timeout)
     return result.get("value", "")
@@ -708,6 +710,11 @@ def _check_sysctl(param, timeout=10):
 def _check_port_direct(port):
     """Check if port is listening using ss or /proc/net/tcp* (works inside Docker)."""
     port_int = int(port)
+
+    # NOTE: /host/proc/net/tcp cannot help here -- /proc/net is per network
+    # namespace, so a bind-mounted host /proc still shows the container netns.
+    # Port checks therefore go through the host command queue (see handler).
+
     # Try ss first
     try:
         out = _subprocess.run(["ss", "-tlnp"], capture_output=True, text=True, timeout=5)
@@ -1246,15 +1253,18 @@ def _check_port_listening(check):
     should_listen = check.get("should_listen", True)
     expected = f"port {port} {'listening' if should_listen else 'not listening'}"
     try:
-        # Try direct check first (instant, no queue)
-        is_listening, matched_line = _check_port_direct(port)
-        if is_listening is None:
-            # Fallback to host_command
+        # The host namespace is authoritative: this container has its own netns,
+        # so a direct ss only sees KSO's own sockets.
+        try:
             result = _run_compliance_check("port_listening", port)
             is_listening = result.get("listening", False)
             actual_output = result.get("output", "")
             ml = [l for l in actual_output.splitlines() if f":{port} " in l or f":{port}\t" in l]
             matched_line = ml[0].strip() if ml else ""
+        except Exception:
+            is_listening, matched_line = _check_port_direct(port)
+            if is_listening is None:
+                is_listening, matched_line = False, ""
 
         actual = matched_line if matched_line else f"port {port} not listening"
         ok = is_listening == should_listen
