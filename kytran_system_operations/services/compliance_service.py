@@ -711,20 +711,9 @@ def _check_port_direct(port):
     """Check if port is listening using ss or /proc/net/tcp* (works inside Docker)."""
     port_int = int(port)
 
-    # Prefer the HOST namespace when mounted (/host/proc): KSO audits the node,
-    # and the container netns only sees its own sockets.
-    if os.path.exists("/host/proc/net/tcp"):
-        hex_port = f"{port_int:04X}"
-        for proc_path in ["/host/proc/net/tcp", "/host/proc/net/tcp6"]:
-            try:
-                with open(proc_path, "r") as f:
-                    for line in f:
-                        parts = line.strip().split()
-                        if len(parts) >= 4 and parts[3] == "0A":  # 0A = LISTEN state
-                            if parts[1].split(":")[1] == hex_port:
-                                return True, f"port {port} listening (from {proc_path})"
-            except (FileNotFoundError, PermissionError):
-                continue
+    # NOTE: /host/proc/net/tcp cannot help here -- /proc/net is per network
+    # namespace, so a bind-mounted host /proc still shows the container netns.
+    # Port checks therefore go through the host command queue (see handler).
 
     # Try ss first
     try:
@@ -1264,15 +1253,18 @@ def _check_port_listening(check):
     should_listen = check.get("should_listen", True)
     expected = f"port {port} {'listening' if should_listen else 'not listening'}"
     try:
-        # Try direct check first (instant, no queue)
-        is_listening, matched_line = _check_port_direct(port)
-        if is_listening is None:
-            # Fallback to host_command
+        # The host namespace is authoritative: this container has its own netns,
+        # so a direct ss only sees KSO's own sockets.
+        try:
             result = _run_compliance_check("port_listening", port)
             is_listening = result.get("listening", False)
             actual_output = result.get("output", "")
             ml = [l for l in actual_output.splitlines() if f":{port} " in l or f":{port}\t" in l]
             matched_line = ml[0].strip() if ml else ""
+        except Exception:
+            is_listening, matched_line = _check_port_direct(port)
+            if is_listening is None:
+                is_listening, matched_line = False, ""
 
         actual = matched_line if matched_line else f"port {port} not listening"
         ok = is_listening == should_listen
