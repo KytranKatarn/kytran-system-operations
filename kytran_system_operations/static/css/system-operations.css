@@ -3109,3 +3109,11 @@
 #autoRefresh:checked::before {
     transform: translateX(28px);
 }
+
+
+/* Disabled controls (read-only host view) stay visibly inert */
+.btn:disabled,
+.btn[disabled] {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

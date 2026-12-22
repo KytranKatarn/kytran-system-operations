@@ -36,18 +36,26 @@ def parse_ufw_rules(output):
     rules = []
     for line in output.split("\n"):
         # Match lines like: [ 1] 22/tcp                     ALLOW IN    Anywhere
-        match = re.match(r"\[\s*(\d+)\]\s+(\S+)\s+(ALLOW|DENY|REJECT|LIMIT)\s*(IN|OUT)?\s*(.*)", line)
+        # The To field can be multi-word, e.g. "Anywhere on tailscale0".
+        match = re.match(
+            r"\[\s*(\d+)\]\s+(.+?)\s+(ALLOW|DENY|REJECT|LIMIT)\s*(IN|OUT)?\s+(.*)", line
+        )
         if match:
             rule_num = int(match.group(1))
-            port_proto = match.group(2)
+            to_field = match.group(2).strip()
             action = match.group(3)
             direction = match.group(4) or "IN"
             from_addr = match.group(5).strip() or "Anywhere"
 
+            # ufw mirrors every rule for IPv6; keep the IPv4 view so the
+            # same rule is not counted twice.
+            if "(v6)" in to_field or "(v6)" in from_addr:
+                continue
+
             rules.append(
                 {
                     "number": rule_num,
-                    "port": port_proto,
+                    "port": to_field,
                     "action": action,
                     "direction": direction,
                     "from": from_addr,
