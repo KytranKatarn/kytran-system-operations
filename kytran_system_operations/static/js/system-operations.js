@@ -2120,7 +2120,7 @@ function renderHardwareSummary(data) {
 
     // GPU
     document.getElementById('hw-gpu-count').textContent = gpu.length > 0 ? gpu.length : '0';
-    document.getElementById('hw-gpu-model').textContent = gpu.length > 0 ? (gpu[0].model || 'Unknown') : 'No GPU detected';
+    document.getElementById('hw-gpu-model').textContent = gpu.length > 0 ? gpu.map(function(g) { return g.model || 'Unknown'; }).join(' + ') : 'No GPU detected';
 }
 
 function renderCpuSection(cpu, cpuUpgrade) {
