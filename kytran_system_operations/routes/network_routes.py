@@ -124,6 +124,20 @@ def register_network_routes(bp, admin_required_decorator):
             except Exception:
                 pass
 
+    @bp.route("/api/traffic-summary")
+    @login_required
+    @admin_required_decorator
+    def api_traffic_summary():
+        """Hub-side per-device traffic window (proxied from the ARCHIE hub)."""
+        from ..services.hub_client import fetch_traffic_summary
+
+        hours = request.args.get("hours", 24, type=int) or 24
+        top_n = request.args.get("top_n", 10, type=int) or 10
+        data = fetch_traffic_summary(hours=hours, top_n=top_n)
+        if not data:
+            return jsonify({"success": False, "error": "Hub traffic summary unavailable"}), 502
+        return jsonify(data)
+
     @bp.route("/api/network/port-map")
     @login_required
     @admin_required_decorator

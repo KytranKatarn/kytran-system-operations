@@ -124,6 +124,49 @@ def fetch_ai_analysis(scan_target: str = "System Operations Manager") -> dict | 
         return None
 
 
+def fetch_traffic_summary(hours: int = 24, top_n: int = 10) -> dict | None:
+    """Fetch the hub's per-device traffic window from ARCHIE.
+
+    Args:
+        hours: Look-back window (the hub clamps it to 1-168).
+        top_n: How many top devices to return (the hub clamps it to 1-50).
+
+    Returns:
+        Dict with totals, devices, window_hours and generated_at on success.
+        None on failure or if the hub is unreachable.
+    """
+    if not is_hub_configured():
+        logger.debug("Hub not configured - skipping traffic summary fetch")
+        return None
+
+    hub_url = current_app.config["ARCHIE_HUB_URL"].rstrip("/")
+    endpoint = f"{hub_url}/api/standalone/traffic-summary"
+
+    try:
+        resp = requests.get(
+            endpoint,
+            params={"hours": hours, "top_n": top_n},
+            headers=_auth_header(),
+            timeout=_REQUEST_TIMEOUT,
+        )
+        if resp.ok:
+            data = resp.json()
+            if isinstance(data, dict) and data.get("success"):
+                return data
+            return None
+        logger.warning("Hub rejected traffic summary request: %s %s", resp.status_code, resp.text[:200])
+        return None
+    except requests.ConnectionError:
+        logger.debug("Hub unreachable at %s - traffic summary fetch skipped", hub_url)
+        return None
+    except requests.Timeout:
+        logger.debug("Hub request timed out - traffic summary fetch skipped")
+        return None
+    except Exception:
+        logger.exception("Unexpected error fetching traffic summary from hub")
+        return None
+
+
 def trigger_ai_analysis(scan_data: dict) -> bool:
     """POST a compliance scan to the ARCHIE hub to trigger S.H.I.E.L.D. AI analysis.
 
