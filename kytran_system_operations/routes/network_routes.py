@@ -131,8 +131,8 @@ def register_network_routes(bp, admin_required_decorator):
         """Hub-side per-device traffic window (proxied from the ARCHIE hub)."""
         from ..services.hub_client import fetch_traffic_summary
 
-        hours = request.args.get("hours", 24, type=int) or 24
-        top_n = request.args.get("top_n", 10, type=int) or 10
+        hours = request.args.get("hours", 24, type=int)
+        top_n = request.args.get("top_n", 10, type=int)
         data = fetch_traffic_summary(hours=hours, top_n=top_n)
         if not data:
             return jsonify({"success": False, "error": "Hub traffic summary unavailable"}), 502

@@ -151,9 +151,24 @@ def fetch_traffic_summary(hours: int = 24, top_n: int = 10) -> dict | None:
         )
         if resp.ok:
             data = resp.json()
-            if isinstance(data, dict) and data.get("success"):
-                return data
-            return None
+            if not isinstance(data, dict) or not data.get("success"):
+                return None
+            totals = data.get("totals")
+            devices = data.get("devices")
+            if not isinstance(totals, dict) or not isinstance(devices, list):
+                logger.warning("Hub traffic summary has an unexpected shape - ignored")
+                return None
+            # Normalize so callers can rely on the field types.
+            return {
+                "window_hours": data.get("window_hours"),
+                "generated_at": data.get("generated_at"),
+                "totals": {
+                    "bytes_in": int(totals.get("bytes_in") or 0),
+                    "bytes_out": int(totals.get("bytes_out") or 0),
+                    "devices": int(totals.get("devices") or 0),
+                },
+                "devices": [d for d in devices if isinstance(d, dict)],
+            }
         logger.warning("Hub rejected traffic summary request: %s %s", resp.status_code, resp.text[:200])
         return None
     except requests.ConnectionError:

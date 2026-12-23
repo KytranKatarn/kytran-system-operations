@@ -72,6 +72,27 @@ class HubTrafficTests(unittest.TestCase):
         ):
             self.assertIsNone(hub_client.fetch_traffic_summary())
 
+    def test_malformed_payload_is_none(self):
+        app = make_app()
+        with app.app_context(), patch.object(
+            hub_client.requests, "get",
+            return_value=resp(payload={"success": True, "totals": "nope", "devices": []}),
+        ):
+            self.assertIsNone(hub_client.fetch_traffic_summary())
+
+    def test_payload_is_normalized(self):
+        app = make_app()
+        payload = {
+            "success": True,
+            "window_hours": 1,
+            "totals": {"bytes_in": "5", "bytes_out": 2},
+            "devices": [{"ip": "a"}, "bad", {"ip": "b"}],
+        }
+        with app.app_context(), patch.object(hub_client.requests, "get", return_value=resp(payload=payload)):
+            data = hub_client.fetch_traffic_summary()
+        self.assertEqual(data["totals"], {"bytes_in": 5, "bytes_out": 2, "devices": 0})
+        self.assertEqual(data["devices"], [{"ip": "a"}, {"ip": "b"}])
+
     def test_connection_error_is_none(self):
         app = make_app()
         with app.app_context(), patch.object(
