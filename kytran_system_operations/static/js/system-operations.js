@@ -3101,6 +3101,7 @@ async function loadNetwork() {
         const res = await fetch('/dashboard/api/network');
         const json = await res.json();
         if (json.success) renderNetwork(json.data || {});
+        loadHubTraffic();
         // Reset lazy-load flags and re-fetch active sub-tab
         portMapLoaded = false;
         topologyLoaded = false;
@@ -3115,6 +3116,64 @@ async function loadNetwork() {
     } catch (e) {
         console.error('Network error:', e);
     }
+}
+
+// ===== Hub Traffic (from the ARCHIE hub) =====
+
+function formatBytes(n) {
+    n = Number(n) || 0;
+    if (n <= 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let i = 0, v = n;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return (v >= 100 || i === 0 ? v.toFixed(0) : v.toFixed(1)) + ' ' + units[i];
+}
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+async function loadHubTraffic() {
+    const errEl = document.getElementById('hub-traffic-error');
+    try {
+        const res = await fetch('/dashboard/api/traffic-summary');
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error || 'unavailable');
+        renderHubTraffic(json);
+        if (errEl) errEl.style.display = 'none';
+    } catch (e) {
+        if (errEl) {
+            errEl.textContent = 'Hub traffic unavailable: ' + e.message;
+            errEl.style.display = '';
+        }
+    }
+}
+
+function renderHubTraffic(data) {
+    const t = data.totals || {};
+    const set = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+    set('ht-recv', formatBytes(t.bytes_in));
+    set('ht-sent', formatBytes(t.bytes_out));
+    set('ht-devices', t.devices ?? '--');
+    set('ht-window', (data.window_hours ?? '--') + 'h');
+
+    const tbody = document.getElementById('hub-traffic-table');
+    if (!tbody) return;
+    const rows = (data.devices || []).map(d =>
+        '<tr>' +
+        '<td class="mono">' + escapeHtml(d.ip) + '</td>' +
+        '<td class="mono">' + escapeHtml(d.mac || '--') + '</td>' +
+        '<td class="mono">' + formatBytes(d.bytes_in) + '</td>' +
+        '<td class="mono">' + formatBytes(d.bytes_out) + '</td>' +
+        '<td class="mono">' + escapeHtml(d.last_hour || '--') + '</td>' +
+        '</tr>'
+    );
+    tbody.innerHTML = rows.join('') || '<tr><td colspan="5">No traffic recorded yet.</td></tr>';
 }
 
 // ===== Storage Tab Functions =====
