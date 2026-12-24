@@ -38,6 +38,10 @@ def client(monkeypatch):
     monkeypatch.setattr(core_routes, "submit_host_command", Mock(return_value="00000000-0000-0000-0000-000000000001"))
     monkeypatch.setattr(core_routes, "audit_log", Mock())
 
+    @auth.login_manager.user_loader
+    def _load_user(uid):
+        return auth.User(1, "admin", "admin")
+
     # Register only the host-command submit endpoint needed here.
     app.add_url_rule(
         "/dashboard/api/host-command/submit",
@@ -69,4 +73,24 @@ def test_invalid_support_session_id_is_rejected(client):
             headers={"X-KSO-Service-Token": "mesh-peer-token"},
         )
         assert resp.status_code == 400
+    core_routes.submit_host_command.assert_not_called()
+
+
+def test_browser_admin_cannot_spoof_support_session_id(client):
+    with client.session_transaction() as sess:
+        sess["_user_id"] = "1"
+    resp = client.post(
+        "/dashboard/api/host-command/submit",
+        json={"command_type": "firewall_status", "params": {}, "confirm": True, "support_session_id": 42},
+    )
+    assert resp.status_code == 403
+    core_routes.submit_host_command.assert_not_called()
+
+    # An unauthenticated peer header is likewise refused.
+    resp = client.post(
+        "/dashboard/api/host-command/submit",
+        json={"command_type": "firewall_status", "params": {}, "confirm": True, "support_session_id": 42},
+        headers={"X-KSO-Service-Token": "wrong-token"},
+    )
+    assert resp.status_code in (302, 401, 403)
     core_routes.submit_host_command.assert_not_called()
