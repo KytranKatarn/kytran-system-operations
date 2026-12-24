@@ -1195,6 +1195,17 @@ def api_host_command_submit():
                 400,
             )
 
+        # Optional support-session traceability (multi-tenant Operations Center
+        # design #43 §3.3.5). Never trust a non-positive or non-integer id.
+        support_session_id = data.get("support_session_id")
+        if support_session_id is not None:
+            if (
+                isinstance(support_session_id, bool)
+                or not isinstance(support_session_id, int)
+                or not (0 < support_session_id <= 2**31 - 1)
+            ):
+                return jsonify({"success": False, "error": "Invalid support_session_id"}), 400
+
         # Dangerous commands require re-authentication
         if command_type in DANGEROUS_COMMAND_TYPES:
             reauth = require_reauth()
@@ -1204,10 +1215,13 @@ def api_host_command_submit():
         # Submit to queue
         user_id = current_user.id if current_user.is_authenticated else None
         username = getattr(current_user, "username", "unknown")
+        submit_label = username
+        if support_session_id is not None:
+            submit_label = f"session:{support_session_id}/{username}"[:120]
         command_id = submit_host_command(
             command_type,
             params,
-            submitted_by=username,
+            submitted_by=submit_label,
             user_id=user_id,
         )
 
@@ -1215,7 +1229,11 @@ def api_host_command_submit():
         audit_log(
             action_type=f"host_command_{command_type}",
             target=command_type,
-            details={"command_id": command_id, "params": params},
+            details={
+                "command_id": command_id,
+                "params": params,
+                "support_session_id": support_session_id,
+            },
             success=True,
         )
 
